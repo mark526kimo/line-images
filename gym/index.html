@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>揪朋友一起上課</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; background: #f1f5f4; color: #0f172a; padding: 24px 20px; }
+  main { max-width: 420px; margin: 0 auto; }
+  .card { background: #fff; border-radius: 14px; overflow: hidden; }
+  .head { background: #085041; color: #fff; padding: 16px 18px; }
+  .head small { color: #9fe1cb; font-size: 14px; }
+  .head h1 { font-size: 20px; margin-top: 4px; }
+  .info { padding: 16px 18px; line-height: 1.7; font-size: 16px; }
+  .info b { font-size: 22px; }
+  #status { margin: 18px 2px; font-size: 15px; line-height: 1.6; color: #475569; }
+  button { width: 100%; min-height: 48px; border: 0; border-radius: 10px; font-size: 16px; margin-top: 10px; font-family: inherit; }
+  #again { background: #0f6e56; color: #fff; font-weight: 700; }
+  #plain { background: #dfe7e4; color: #0b3d31; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="card" id="card" hidden>
+    <div class="head"><small>一起上課嗎？</small><h1 id="course"></h1></div>
+    <div class="info"><b id="time"></b><br><span id="day"></span><br><span id="place"></span><br><span id="teacher"></span></div>
+  </div>
+  <p id="status" aria-live="polite">正在打開好友清單…</p>
+  <button id="again" hidden>選擇好友或群組</button>
+  <button id="plain" hidden>改用文字分享</button>
+</main>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="share.js"></script>
+</body>
+</html>
