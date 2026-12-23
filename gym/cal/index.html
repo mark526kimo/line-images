@@ -22,15 +22,41 @@
   .second { background: #dfe7e4 !important; color: #0b3d31 !important; }
   a.btn:focus-visible, button:focus-visible { outline: 3px solid #1d9e75; outline-offset: 2px; }
   input { width: 100%; min-height: 44px; border: 1px solid #cbd5d1; border-radius: 8px; padding: 0 10px; font-size: 16px; color: #475569; }
+  .teacher { border-top: 1px solid #e2e8e5; padding: 14px 0 4px; }
+  .teacher h3 { font-size: 17px; }
+  details { border: 1px solid #dfe7e4; border-radius: 10px; margin: 8px 0; }
+  summary { display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 12px 0 4px; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary .count { margin-left: auto; font-size: 15px; color: #475569; }
+  summary .count::after { content: " ▾"; }
+  details[open] summary .count::after { content: " ▴"; }
+  label { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+  .slots { border-top: 1px solid #dfe7e4; padding: 4px 12px 6px 4px; }
+  .slots label { width: 100%; }
+  .slots .when { flex: 0 0 6.2em; font-variant-numeric: tabular-nums; }
+  .check { width: 44px; height: 44px; flex: none; display: grid; place-items: center; }
+  .check input { width: 22px; height: 22px; min-height: 0; accent-color: #0f6e56; }
+  #save[disabled] { background: #dfe7e4; color: #475569; cursor: default; }
+  #state { min-height: 1.7em; }
   .note { font-size: 15px; color: #475569; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<header><h1>訂閱老師的課表</h1><p>訂閱一次，常用老師的課就會出現在行事曆</p></header>
+<header><h1>訂閱老師的課表</h1><p>先勾選要上的課，再加到行事曆</p></header>
 <main>
   <section id="bad" hidden><h2>這個連結不完整</h2><p>請回到 LINE，在「我的常用」按「訂閱到行事曆」，再重新打開一次。</p></section>
   <div id="ok" hidden>
+    <section>
+      <h2>1. 選課</h2>
+      <p class="note">勾場館，就是那一間全部都要，之後新開的課也會自動加入。只要其中幾堂，就點開來勾。</p>
+      <div id="list"><p>正在讀取課表…</p></div>
+      <p class="note" id="until"></p>
+      <button id="save" type="button" disabled>已儲存</button>
+      <p id="state" class="note" aria-live="polite"></p>
+    </section>
+    <h2 style="margin:22px 2px 10px">2. 加到行事曆（只要做一次）</h2>
+    <div id="how">
     <section id="apple">
       <h2>iPhone、iPad、Mac</h2>
       <a class="btn" id="webcal">加到 Apple 行事曆</a>
@@ -49,11 +75,12 @@
       <input id="link" readonly aria-label="訂閱連結">
       <a class="btn second" href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl" target="_blank" rel="noopener noreferrer">打開 Google 日曆</a>
     </section>
+    </div>
     <section>
       <h2>先知道這些</h2>
       <ul>
         <li>行事曆不會馬上更新，Google 日曆可能要一天。臨時停課或代課，請以健身工廠官方公告為準。</li>
-        <li>在 LINE 增減常用老師或場館，行事曆會自己跟著變。</li>
+        <li>換季時，勾整間的會自動換成新課表；只勾幾堂的，原本的時間會出現「沒有排課」，再打開這一頁重新勾選就好，不用重新訂閱。想加老師，先在 LINE 把他加入常用。</li>
         <li>拿到連結的人看得到你選了哪些老師，請不要傳給別人。</li>
         <li>不想要了，在行事曆 App 裡刪除這個訂閱就好。</li>
       </ul>
@@ -69,12 +96,79 @@
     var box = document.getElementById("link"), copy = document.getElementById("copy");
     document.getElementById("webcal").href = "webcal://" + tail;
     box.value = "https://" + tail;
-    if (!/iPhone|iPad|Macintosh/.test(navigator.userAgent)) document.getElementById("ok").insertBefore(document.getElementById("google"), document.getElementById("apple"));
+    if (!/iPhone|iPad|Macintosh/.test(navigator.userAgent)) document.getElementById("how").insertBefore(document.getElementById("google"), document.getElementById("apple"));
     copy.onclick = function () {
       var done = function () { copy.textContent = "已複製"; setTimeout(function () { copy.textContent = "複製連結"; }, 2500); };
       var manual = function () { box.focus(); box.select(); try { if (document.execCommand("copy")) return done(); } catch (e) {} copy.textContent = "請長按下面的連結複製"; };
       if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(done, manual); else manual();
     };
+
+    /* 選課 */
+    var api = "https://script.google.com/macros/s/" + m[1] + "/exec", list = document.getElementById("list");
+    var save = document.getElementById("save"), state = document.getElementById("state"), data = null, dirty = false;
+    var el = function (tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; return x; };
+    var tick = function (on, name) { var w = el("span", "check"), i = el("input"); i.type = "checkbox"; i.checked = on; if (name) i.setAttribute("aria-label", name); w.appendChild(i); w.input = i; return w; };
+    var fail = function (retry) {
+      list.textContent = ""; list.appendChild(el("p", "", "課表讀不到，請檢查網路後再試一次。"));
+      var b = el("button", "second", "再試一次"); b.onclick = retry; list.appendChild(b);
+    };
+    var gone = function () { document.getElementById("ok").hidden = true; document.getElementById("bad").hidden = false; };
+    var changed = function () { dirty = true; save.disabled = false; save.textContent = "儲存選課"; state.textContent = "還沒儲存"; };
+
+    var draw = function () {
+      list.textContent = "";
+      if (!data.teachers.length) list.appendChild(el("p", "", "還沒有常用老師。請先在 LINE 查老師，按「☆ 加入常用」，再回到這一頁。"));
+      data.teachers.forEach(function (t) {
+        var box = el("div", "teacher"); box.appendChild(el("h3", "", t.t));
+        if (!t.stores.length) box.appendChild(el("p", "note", "目前課表上沒有他的課"));
+        t.stores.forEach(function (s) {
+          var d = el("details"), head = el("summary"), whole = tick(false, t.t + " " + s.s + " 全部"), count = el("span", "count");
+          var slots = el("div", "slots"), boxes = [];
+          whole.input.onclick = function (e) { e.stopPropagation(); };
+          var show = function () {
+            var n = s.c.filter(function (c) { return c.on; }).length;
+            whole.input.checked = s.all || (n > 0 && n === s.c.length);
+            whole.input.indeterminate = !whole.input.checked && n > 0;
+            count.textContent = whole.input.checked ? "全部" : n ? "選 " + n + " 堂" : "沒選";
+          };
+          whole.input.onchange = function () { var on = whole.input.checked; s.all = on; s.c.forEach(function (c, i) { c.on = on; boxes[i].checked = on; }); show(); changed(); };
+          s.c.forEach(function (c) {
+            var row = el("label"), b = tick(c.on); boxes.push(b.input);
+            b.input.onchange = function () { c.on = b.input.checked; s.all = s.c.every(function (x) { return x.on; }); show(); changed(); };
+            row.appendChild(b); row.appendChild(el("span", "when", "週" + c.k[0] + " " + c.k.slice(1, 3) + ":" + c.k.slice(3)));
+            row.appendChild(el("span", "", c.n || "目前沒有這堂，可能換時段了")); slots.appendChild(row);
+          });
+          head.appendChild(whole); head.appendChild(el("span", "", s.s)); head.appendChild(count);
+          d.appendChild(head); d.appendChild(slots); box.appendChild(d); show();
+        });
+        list.appendChild(box);
+      });
+      document.getElementById("until").textContent = data.until ? "目前課表公布到 " + Number(data.until.slice(5, 7)) + "/" + Number(data.until.slice(8)) + "，只列得出這段期間的時段。" : "";
+    };
+    var read = function () {
+      list.textContent = ""; list.appendChild(el("p", "", "正在讀取課表…"));
+      fetch(api + "?list=1&cal=" + m[2]).then(function (r) { return r.json(); }).then(function (x) { if (x.error) return gone(); data = x; draw(); }).catch(function () { fail(read); });
+    };
+    save.onclick = function () {
+      var picks = {};
+      data.teachers.forEach(function (t) {
+        picks[t.t] = {};
+        t.stores.forEach(function (s) {
+          var on = s.c.filter(function (c) { return c.on; }).map(function (c) { return c.k; });
+          if (s.all || (on.length && on.length === s.c.length)) picks[t.t][s.s] = 0; else if (on.length) picks[t.t][s.s] = on;
+        });
+      });
+      save.disabled = true; save.textContent = "儲存中…"; state.textContent = ""; dirty = false;
+      // 不設 Content-Type，瀏覽器才不會先送一次預檢（Apps Script 不支援）
+      fetch(api, { method: "POST", body: JSON.stringify({ cal: m[2], picks: picks }) }).then(function (r) { return r.json(); }).then(function (x) {
+        if (x.error) return gone();
+        if (!x.ok) throw new Error();
+        if (dirty) return;
+        save.textContent = "已儲存"; state.textContent = "行事曆會放進 " + x.n + " 堂課。已經訂閱過的，等行事曆下次更新就會變。";
+      }).catch(function () { changed(); state.textContent = "沒有存成功，請再按一次。"; });
+    };
+    window.addEventListener("beforeunload", function (e) { if (dirty) e.preventDefault(); });
+    read();
   }
 </script>
 </body>
