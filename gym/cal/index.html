@@ -36,6 +36,7 @@
   .slots .when { flex: 0 0 6.2em; font-variant-numeric: tabular-nums; }
   .check { width: 44px; height: 44px; flex: none; display: grid; place-items: center; }
   .check input { width: 22px; height: 22px; min-height: 0; accent-color: #0f6e56; }
+  #save { position: sticky; bottom: 12px; z-index: 1; box-shadow: 0 0 0 12px #fff; }
   #save[disabled] { background: #dfe7e4; color: #475569; cursor: default; }
   #state { min-height: 1.7em; }
   .note { font-size: 15px; color: #475569; }
@@ -49,7 +50,7 @@
   <div id="ok" hidden>
     <section>
       <h2>1. 選課</h2>
-      <p class="note">勾場館，就是那一間全部都要，之後新開的課也會自動加入。只要其中幾堂，就點開來勾。</p>
+      <p class="note">勾場館，就是那一間全部都要，之後新開的課也會自動加入。只要其中幾堂，就勾下面的時段。</p>
       <div id="list"><p>正在讀取課表…</p></div>
       <p class="note" id="until"></p>
       <button id="save" type="button" disabled>已儲存</button>
@@ -66,7 +67,7 @@
       <h2>Google 日曆（Android 也用這個）</h2>
       <p>手機 App 不能加，要用電腦做一次，之後手機就看得到。</p>
       <ol>
-        <li>在電腦版 LINE 打開小幫手，從「我的常用」進到這一頁。</li>
+        <li>在電腦版 LINE 打開小幫手，傳「訂閱課表」，進到這一頁。</li>
         <li>按「複製連結」。</li>
         <li>按「打開 Google 日曆」，把連結貼到「日曆網址」，再按「新增日曆」。</li>
         <li>想要提醒，就到這個日曆的設定裡新增活動通知。</li>
@@ -122,7 +123,7 @@
         var box = el("div", "teacher"); box.appendChild(el("h3", "", t.t));
         if (!t.stores.length) box.appendChild(el("p", "note", "目前課表上沒有他的課"));
         t.stores.forEach(function (s) {
-          var d = el("details"), head = el("summary"), whole = tick(false, t.t + " " + s.s + " 全部"), count = el("span", "count");
+          var d = el("details"); d.open = true; var head = el("summary"), whole = tick(false, t.t + " " + s.s + " 全部"), count = el("span", "count");
           var slots = el("div", "slots"), boxes = [];
           whole.input.onclick = function (e) { e.stopPropagation(); };
           var show = function () {
