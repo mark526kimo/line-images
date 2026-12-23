@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>訂閱老師的課表</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; background: #f1f5f4; color: #0f172a; font-size: 16px; line-height: 1.7; }
+  header { background: #085041; color: #fff; padding: 20px; }
+  header h1, header p, main { max-width: 460px; margin: 0 auto; }
+  header h1 { font-size: 22px; }
+  header p { color: #9fe1cb; font-size: 15px; }
+  main { padding: 20px; }
+  section { background: #fff; border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  h2 { font-size: 18px; margin-bottom: 6px; }
+  ol, ul { padding-left: 1.4em; }
+  li { margin: 4px 0; }
+  a.btn, button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; border: 0; border-radius: 10px; font: inherit; font-weight: 700; margin: 10px 0; text-decoration: none; background: #0f6e56; color: #fff; cursor: pointer; }
+  .second { background: #dfe7e4 !important; color: #0b3d31 !important; }
+  a.btn:focus-visible, button:focus-visible { outline: 3px solid #1d9e75; outline-offset: 2px; }
+  input { width: 100%; min-height: 44px; border: 1px solid #cbd5d1; border-radius: 8px; padding: 0 10px; font-size: 16px; color: #475569; }
+  .note { font-size: 15px; color: #475569; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><h1>訂閱老師的課表</h1><p>訂閱一次，常用老師的課就會出現在行事曆</p></header>
+<main>
+  <section id="bad" hidden><h2>這個連結不完整</h2><p>請回到 LINE，在「我的常用」按「訂閱到行事曆」，再重新打開一次。</p></section>
+  <div id="ok" hidden>
+    <section id="apple">
+      <h2>iPhone、iPad、Mac</h2>
+      <a class="btn" id="webcal">加到 Apple 行事曆</a>
+      <p class="note">按下後選「訂閱」。每堂課預設上課前 1 小時提醒；如果畫面有「移除提示」，請保持關閉。</p>
+    </section>
+    <section id="google">
+      <h2>Google 日曆（Android 也用這個）</h2>
+      <p>手機 App 不能加，要用電腦做一次，之後手機就看得到。</p>
+      <ol>
+        <li>在電腦版 LINE 打開小幫手，從「我的常用」進到這一頁。</li>
+        <li>按「複製連結」。</li>
+        <li>按「打開 Google 日曆」，把連結貼到「日曆網址」，再按「新增日曆」。</li>
+        <li>想要提醒，就到這個日曆的設定裡新增活動通知。</li>
+      </ol>
+      <button id="copy" type="button">複製連結</button>
+      <input id="link" readonly aria-label="訂閱連結">
+      <a class="btn second" href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl" target="_blank" rel="noopener noreferrer">打開 Google 日曆</a>
+    </section>
+    <section>
+      <h2>先知道這些</h2>
+      <ul>
+        <li>行事曆不會馬上更新，Google 日曆可能要一天。臨時停課或代課，請以健身工廠官方公告為準。</li>
+        <li>在 LINE 增減常用老師或場館，行事曆會自己跟著變。</li>
+        <li>拿到連結的人看得到你選了哪些老師，請不要傳給別人。</li>
+        <li>不想要了，在行事曆 App 裡刪除這個訂閱就好。</li>
+      </ul>
+    </section>
+  </div>
+</main>
+<script>
+  // # 後面是「部署編號/隨機碼」，瀏覽器不會把它傳給這個網站
+  var m = location.hash.match(/^#(AKfy[\w-]{40,100})\/([a-f0-9]{32})$/);
+  document.getElementById(m ? "ok" : "bad").hidden = false;
+  if (m) {
+    var tail = "script.google.com/macros/s/" + m[1] + "/exec?cal=" + m[2];
+    var box = document.getElementById("link"), copy = document.getElementById("copy");
+    document.getElementById("webcal").href = "webcal://" + tail;
+    box.value = "https://" + tail;
+    if (!/iPhone|iPad|Macintosh/.test(navigator.userAgent)) document.getElementById("ok").insertBefore(document.getElementById("google"), document.getElementById("apple"));
+    copy.onclick = function () {
+      var done = function () { copy.textContent = "已複製"; setTimeout(function () { copy.textContent = "複製連結"; }, 2500); };
+      var manual = function () { box.focus(); box.select(); try { if (document.execCommand("copy")) return done(); } catch (e) {} copy.textContent = "請長按下面的連結複製"; };
+      if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(done, manual); else manual();
+    };
+  }
+</script>
+</body>
+</html>
