@@ -30,6 +30,8 @@
   summary .count { margin-left: auto; font-size: 15px; color: #475569; }
   summary .count::after { content: " ▾"; }
   details[open] summary .count::after { content: " ▴"; }
+  .backup { padding: 0 12px; }
+  .backup summary { padding-left: 0; }
   label { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
   .slots { border-top: 1px solid #dfe7e4; padding: 4px 12px 6px 4px; }
   .slots label { width: 100%; }
@@ -65,16 +67,20 @@
     </section>
     <section id="google">
       <h2>Google 日曆（Android 也用這個）</h2>
-      <p>手機 App 不能加，要用電腦做一次，之後手機就看得到。</p>
-      <ol>
-        <li>在電腦版 LINE 打開小幫手，傳「訂閱課表」，進到這一頁。</li>
-        <li>按「複製連結」。</li>
-        <li>按「打開 Google 日曆」，把連結貼到「日曆網址」，再按「新增日曆」。</li>
-        <li>想要提醒，就到這個日曆的設定裡新增活動通知。</li>
-      </ol>
-      <button id="copy" type="button">複製連結</button>
-      <input id="link" readonly aria-label="訂閱連結">
-      <a class="btn second" href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl" target="_blank" rel="noopener noreferrer">打開 Google 日曆</a>
+      <a class="btn" id="gcal" target="_blank" rel="noopener noreferrer">加到 Google 日曆</a>
+      <p class="note">登入 Google 後，看到「新增日曆」就按「新增」。想要提醒，再到這個日曆的設定裡新增活動通知。</p>
+      <p class="note">加好後手機沒看到課：打開 Google 日曆 App 的「設定」，找到這個日曆，把「同步」打開。</p>
+      <details class="backup">
+        <summary>按了沒反應？改用複製連結<span class="count"></span></summary>
+        <ol>
+          <li>最好用電腦：在電腦版 LINE 傳「訂閱課表」，打開這一頁。</li>
+          <li>按「複製連結」。</li>
+          <li>按「打開 Google 日曆設定」，把連結貼到「日曆網址」，再按「新增日曆」。</li>
+        </ol>
+        <button id="copy" type="button">複製連結</button>
+        <input id="link" readonly aria-label="訂閱連結">
+        <a class="btn second" href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl" target="_blank" rel="noopener noreferrer">打開 Google 日曆設定</a>
+      </details>
     </section>
     </div>
     <section>
@@ -97,6 +103,8 @@
     var box = document.getElementById("link"), copy = document.getElementById("copy");
     document.getElementById("webcal").href = "webcal://" + tail;
     box.value = "https://" + tail;
+    // Google 只收 webcal:// 開頭的 cid，用 https:// 會說無法新增
+    document.getElementById("gcal").href = "https://calendar.google.com/calendar/r?cid=" + encodeURIComponent("webcal://" + tail);
     if (!/iPhone|iPad|Macintosh/.test(navigator.userAgent)) document.getElementById("how").insertBefore(document.getElementById("google"), document.getElementById("apple"));
     copy.onclick = function () {
       var done = function () { copy.textContent = "已複製"; setTimeout(function () { copy.textContent = "複製連結"; }, 2500); };
