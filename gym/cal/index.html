@@ -38,6 +38,10 @@
   .slots .when { flex: 0 0 6.2em; font-variant-numeric: tabular-nums; }
   .check { width: 44px; height: 44px; flex: none; display: grid; place-items: center; }
   .check input { width: 22px; height: 22px; min-height: 0; accent-color: #0f6e56; }
+  .addlab { min-height: 0; margin-top: 16px; font-weight: 700; }
+  .add { display: flex; gap: 8px; margin-top: 6px; }
+  .add input { flex: 1; min-width: 0; min-height: 48px; color: #0f172a; }
+  .add button { width: 88px; flex: none; margin: 0; }
   #save { position: sticky; bottom: 12px; z-index: 1; box-shadow: 0 0 0 12px #fff; }
   #save[disabled] { background: #dfe7e4; color: #475569; cursor: default; }
   #state { min-height: 1.7em; }
@@ -54,6 +58,11 @@
       <h2>1. 選課</h2>
       <p class="note">勾場館，就是那一間全部都要，之後新開的課也會自動加入。只要其中幾堂，就勾下面的時段。</p>
       <div id="list"><p>正在讀取課表…</p></div>
+      <div id="more" hidden>
+        <label for="who" class="addlab">加其他老師</label>
+        <div class="add"><input id="who" list="names" autocomplete="off" placeholder="輸入名字"><datalist id="names"></datalist><button id="plus" type="button">加入</button></div>
+        <p class="note" id="addmsg" aria-live="polite"></p>
+      </div>
       <p class="note" id="until"></p>
       <button id="save" type="button" disabled>已儲存</button>
       <p id="state" class="note" aria-live="polite"></p>
@@ -153,11 +162,30 @@
         });
         list.appendChild(box);
       });
+      document.getElementById("more").hidden = !data.roster;
+      if (data.roster && !document.getElementById("names").childNodes.length) data.roster.forEach(function (n) { var o = el("option"); o.value = n; document.getElementById("names").appendChild(o); });
       document.getElementById("until").textContent = data.until ? "目前課表公布到 " + Number(data.until.slice(5, 7)) + "/" + Number(data.until.slice(8)) + "，只列得出這段期間的時段。" : "";
     };
     var read = function () {
       list.textContent = ""; list.appendChild(el("p", "", "正在讀取課表…"));
       fetch(api + "?list=1&cal=" + m[2]).then(function (r) { return r.json(); }).then(function (x) { if (x.error) return gone(); data = x; draw(); }).catch(function () { fail(read); });
+    };
+    var plus = document.getElementById("plus"), who = document.getElementById("who"), msg = document.getElementById("addmsg");
+    plus.onclick = function () {
+      var typed = who.value.trim(), low = typed.toLowerCase(), name = data.roster.filter(function (n) { return n.toLowerCase() === low; })[0];
+      if (!name) {
+        var near = low ? data.roster.filter(function (n) { return n.toLowerCase().indexOf(low) >= 0; }) : [];
+        if (near.length !== 1) { msg.textContent = near.length ? "你要找的是：" + near.slice(0, 6).join("、") + "？請輸入完整名字" : typed ? "找不到「" + typed + "」" : "請先輸入老師的名字"; return; }
+        name = near[0];
+      }
+      if (data.teachers.some(function (t) { return t.t === name; })) { msg.textContent = name + "已經在上面了"; return; }
+      plus.disabled = true; msg.textContent = "加入中…";
+      fetch(api, { method: "POST", body: JSON.stringify({ cal: m[2], add: name }) }).then(function (r) { return r.json(); }).then(function (x) {
+        if (x.error) return gone();
+        if (x.fail) { msg.textContent = x.fail === "full" ? "老師最多 " + x.max + " 位，請先在 LINE 的「整理常用」移除一位" : "找不到「" + name + "」"; return; }
+        data.teachers.push(x.added); who.value = ""; draw(); changed();
+        msg.textContent = "已加入" + name + "，勾好課再按「儲存選課」";
+      }).catch(function () { msg.textContent = "沒有加成功，請再試一次"; }).then(function () { plus.disabled = false; });
     };
     save.onclick = function () {
       var picks = {};
